@@ -60,12 +60,12 @@ test('kimi and dsh blocks carry provider, port and models', () => {
   const kimi = kimiBlock({ port: 8317, apiKey: 'abc', models: DEFAULT_MODELS.slice(0, 1) })
   assert.match(kimi, /\[providers\.antigravity\]/)
   assert.match(kimi, /base_url = "http:\/\/127\.0\.0\.1:8317\/v1"/)
-  assert.match(kimi, /\[models\."antigravity\/gemini-3\.8-flash-high"\]/)
+  assert.match(kimi, /\[models\."antigravity\/gemini-helium"\]/)
 
   const dsh = dshBlock({ port: 8317, models: DEFAULT_MODELS.slice(0, 1) })
   assert.match(dsh, /name: '@deepseek-ai\/dsh-llm-pi-ai\/provider'/)
   assert.match(dsh, /baseURL: http:\/\/127\.0\.0\.1:8317\/v1/)
-  assert.match(dsh, /- id: gemini-3\.8-flash-high/)
+  assert.match(dsh, new RegExp(`- id: ${DEFAULT_MODELS[0].id}`))
 })
 
 test('configureKimi is idempotent and removable', () => {

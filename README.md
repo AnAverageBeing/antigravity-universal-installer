@@ -84,9 +84,9 @@ base_url = "http://127.0.0.1:8317/v1"
 type = "openai"
 api_key = "…"
 
-[models."antigravity/gemini-3.8-flash-high"]
+[models."antigravity/gemini-helium"]
 provider = "antigravity"
-model = "gemini-3.8-flash-high"
+model = "gemini-helium"
 max_context_size = 1048576
 capabilities = ["tool_use", "thinking"]
 ```
@@ -160,7 +160,13 @@ antigravity-installer refresh-models
 
 fetches `http://127.0.0.1:8317/v1/models` and rewrites the Kimi and dsh model
 lists. Until an account is authorized the list is empty, so the installer writes
-a conservative default set.
+a default set of known backend IDs (Gemini 4 Helium/Hydrogen/Neon/Carbon/Argon,
+Gemini Helium tiers, Gemini 4 Hydrogen/Neon/Carbon, both Orchestrator routes,
+Gemini 3.8 Flash, Claude Opus/Sonnet 5.5 High, Claude Opus 4.6 Thinking,
+GPT-OSS 120B). Google's catalog changes; `refresh-models` is authoritative and
+replaces these with whatever your account actually offers. Marketing names such
+as "Orchestrator" are product features, not API model IDs, so they are not
+written unless the account catalog reports them.
 
 ## Run the proxy at login
 

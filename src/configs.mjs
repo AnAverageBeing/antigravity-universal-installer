@@ -14,20 +14,30 @@ const START = '# >>> antigravity-universal-installer'
 const END = '# <<< antigravity-universal-installer'
 
 export const DEFAULT_MODELS = [
+  { id: 'gemini-helium', name: 'Gemini Helium', context: 1048576 },
+  { id: 'gemini-helium-high', name: 'Gemini Helium High', context: 1048576 },
+  { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', context: 1048576 },
+  { id: 'gemini-4-neon', name: 'Gemini 4 Neon', context: 1048576 },
+  { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', context: 1048576 },
+  { id: 'gemini-pro-orchestrator-neon', name: 'Orchestrator (Neon planner)', context: 1048576 },
+  { id: 'gemini-pro-orchestrator-g1-pro', name: 'Orchestrator (G1 Pro planner)', context: 1048576 },
   { id: 'gemini-3.8-flash-high', name: 'Gemini 3.8 Flash High', context: 1048576 },
-  { id: 'gemini-3.1-pro', name: 'Gemini 3.1 Pro', context: 1048576 },
+  { id: 'claude-opus-5-5-high', name: 'Claude Opus 5.5 Thinking', context: 1000000 },
+  { id: 'claude-sonnet-5-5-high', name: 'Claude Sonnet 5.5 Thinking', context: 1000000 },
   { id: 'claude-opus-4-6-thinking', name: 'Claude Opus 4.6 Thinking', context: 1000000 },
-  { id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', context: 1000000 },
+  { id: 'gpt-oss-120b-medium', name: 'GPT-OSS 120B Medium', context: 200000 },
 ]
 
 export function pickModels(ids) {
   const seen = new Set()
   const chosen = []
   for (const id of ids) {
-    if (seen.has(id) || !/^(gemini|claude|gpt-oss)/i.test(id)) continue
+    if (seen.has(id)) continue
+    if (!/^(gemini|claude|gpt-oss)/i.test(id)) continue
+    if (/nano-banana|image|preview|^paper-|^tab_/i.test(id)) continue
     seen.add(id)
     chosen.push({ id, name: id, context: id.includes('gemini') ? 1048576 : 1000000 })
-    if (chosen.length >= 10) break
+    if (chosen.length >= 40) break
   }
   return chosen.length ? chosen : DEFAULT_MODELS
 }
