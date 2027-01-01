@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2] - 2027-01-02
+
+### Added
+
+- `verify-link [--open]`: fetch and open Google's account-verification URL
+  directly from the stored token, bypassing proxy redaction.
+
 ## [0.1.0] - 2027-01-02
 
 ### Added

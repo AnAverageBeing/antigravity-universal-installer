@@ -219,6 +219,60 @@ export function loginProxy({ dataDir, log = () => {} }) {
   if (result.status !== 0) throw new Error('login did not complete')
 }
 
+export async function verifyLink({ dataDir, open = false }) {
+  const authDir = paths(dataDir).authDir
+  if (!fs.existsSync(authDir)) throw new Error(`no auth directory at ${authDir}; run login first`)
+  const candidates = fs
+    .readdirSync(authDir)
+    .filter((name) => name.startsWith('antigravity-') && name.endsWith('.json'))
+    .map((name) => path.join(authDir, name))
+    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
+  if (!candidates.length) throw new Error('no Antigravity account file found; run login first')
+
+  const account = JSON.parse(fs.readFileSync(candidates[0], 'utf8'))
+  if (!account.access_token) throw new Error('account file has no access token; run login again')
+  const endpoint = String(account.endpoint || 'https://daily-cloudcode-pa.googleapis.com').replace(/\/$/, '')
+  const project = account.project_id || 'aicode-consumers'
+  const body = {
+    project,
+    model: 'gemini-helium',
+    request: {
+      contents: [{ role: 'user', parts: [{ text: 'ping' }] }],
+      generationConfig: { maxOutputTokens: 8 },
+    },
+    userAgent: 'antigravity',
+    requestType: 'agent',
+  }
+  const response = await fetch(`${endpoint}/v1internal:generateContent`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${account.access_token}`,
+      'Content-Type': 'application/json',
+      'User-Agent': 'antigravity/hub/2.43.1',
+    },
+    body: JSON.stringify(body),
+  })
+  if (response.ok) return { verified: true }
+  let payload = {}
+  try {
+    payload = await response.json()
+  } catch {
+    throw new Error(`upstream returned HTTP ${response.status}`)
+  }
+  const detail = (payload.error?.details || []).find((item) => item.metadata?.validation_url)
+  const url = detail?.metadata?.validation_url
+  if (!url) {
+    throw new Error(payload.error?.message || `upstream returned HTTP ${response.status}`)
+  }
+  if (open) {
+    const command =
+      process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open'
+    const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url]
+    spawn(command, args, { detached: true, stdio: 'ignore' }).unref()
+  }
+  return { verified: false, url, message: payload.error?.message || 'verification required' }
+}
+
 export function health({ port }) {
   return new Promise((resolve) => {
     const socket = net.createConnection({ port, host: '127.0.0.1' })

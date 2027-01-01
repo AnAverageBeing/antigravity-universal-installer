@@ -22,6 +22,7 @@ import {
   paths,
   readApiKey,
   startProxy,
+  verifyLink,
   stopProxy,
   writeProxyConfig,
 } from './proxy.mjs'
@@ -37,6 +38,7 @@ USAGE
   antigravity-installer start | stop
   antigravity-installer login
   antigravity-installer refresh-models
+  antigravity-installer verify-link [--open]
   antigravity-installer uninstall [--purge]
 
 OPTIONS
@@ -73,6 +75,7 @@ export function parseArgs(argv) {
     else if (arg === '--login') flags.login = true
     else if (arg === '--json') flags.json = true
     else if (arg === '--purge') flags.purge = true
+    else if (arg === '--open') flags.open = true
     else if (arg === '--only') flags.only = rest.shift()
     else if (arg.startsWith('--only=')) flags.only = arg.slice('--only='.length)
     else if (arg === '--port') flags.port = Number(rest.shift())
@@ -107,6 +110,8 @@ export async function main(argv) {
       return login(flags, log)
     case 'refresh-models':
       return refreshModels(flags, log)
+    case 'verify-link':
+      return showVerifyLink(flags, log)
     case 'uninstall':
       return uninstall(flags, log)
     default:
@@ -274,6 +279,17 @@ async function refreshModels(flags, log) {
     configureKimi({ configPath: kimiConfigPath(), port: flags.port, apiKey, models, log })
   }
   configureDsh({ profileDir: dshProfileDir(), port: flags.port, models, log })
+}
+
+async function showVerifyLink(flags, log) {
+  const result = await verifyLink({ dataDir: dataDir(), open: Boolean(flags.open) })
+  if (result.verified) {
+    log('account is verified; completions should work now')
+    return
+  }
+  log(`account needs verification: ${result.message}`)
+  log(result.url)
+  log('open the link, complete verification, then retry a completion')
 }
 
 function uninstall(flags, log) {

@@ -241,6 +241,20 @@ antigravity-installer uninstall --purge  # also deletes binary, tokens and key
 opencode's plugin is removed from its generated `tui.json`; if you installed the
 plugin manually, remove it with opencode's own tooling.
 
+## Google account verification
+
+A Google account can be gated with `403 VALIDATION_REQUIRED`
+("Verify your account to continue"). The proxy redacts the verification link and
+marks the account unavailable after the first failure, so use:
+
+```bash
+antigravity-installer verify-link --open
+```
+
+It calls Google directly with the stored token and opens the unredacted
+verification URL. Complete the check, then retry a completion. If the token is
+stale, run `login` again.
+
 ## Troubleshooting
 
 - **Port busy** — pass `--port 8318` and re-run; the Kimi/dsh blocks are updated.
