@@ -1,0 +1,35 @@
+{
+  "name": "antigravity-universal-installer",
+  "version": "0.1.0",
+  "description": "Detect installed coding agents (opencode, Kimi Code, dsh) and wire up Antigravity OAuth access for each",
+  "type": "module",
+  "bin": {
+    "antigravity-installer": "./bin/antigravity-installer.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/core.test.mjs",
+    "check": "node --check bin/antigravity-installer.mjs && node --check src/*.mjs"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AnAverageBeing/antigravity-universal-installer"
+  },
+  "keywords": [
+    "antigravity",
+    "opencode",
+    "kimi",
+    "dsh",
+    "oauth",
+    "installer"
+  ],
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ]
+}
