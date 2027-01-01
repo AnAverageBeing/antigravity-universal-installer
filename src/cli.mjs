@@ -23,10 +23,12 @@ import {
   readApiKey,
   startProxy,
   verifyLink,
+  waitForPort,
   stopProxy,
   writeProxyConfig,
 } from './proxy.mjs'
 import { atomicWrite, backupFile, dataDir, dshProfileDir, ensureDir, exists, kimiConfigPath, opencodeConfigDir, parseJsonc, readIfExists } from './util.mjs'
+import { hasService, installService, removeService, serviceAction, serviceActive, systemdAvailable } from './service.mjs'
 
 const HELP = `antigravity-universal-installer
 
@@ -47,6 +49,7 @@ OPTIONS
   --port <n>             Proxy port (default ${DEFAULT_PORT})
   --proxy-version <v>    CLIProxyAPI release (default ${DEFAULT_VERSION})
   --no-start             Install and configure, do not start the proxy
+  --no-service           Do not install the systemd service (Linux)
   --login                Run the Google OAuth login after install
   --json                 Machine-readable output for status
   -h, --help             Show this help
@@ -72,6 +75,7 @@ export function parseArgs(argv) {
     const arg = rest.shift()
     if (arg === '--dry-run') flags.dryRun = true
     else if (arg === '--no-start') flags.noStart = true
+    else if (arg === '--no-service') flags.noService = true
     else if (arg === '--login') flags.login = true
     else if (arg === '--json') flags.json = true
     else if (arg === '--purge') flags.purge = true
@@ -153,7 +157,19 @@ async function install(flags, log) {
       await installProxy({ dataDir: dir, version: flags.version, log })
       apiKey = writeProxyConfig(dir, port)
       if (!flags.noStart) {
-        if (await health({ port })) {
+        if (flags.noService !== true && systemdAvailable()) {
+          const installed = installService({ dataDir: dir })
+          if (installed) {
+            log('installed systemd service cliproxyapi (Restart=always, enabled at boot)')
+            if (await waitForPort(port, 8000)) {
+              log(`proxy running under systemd on ${port}`)
+            } else if (await startProxy({ dataDir: dir, port, log }).then(() => true).catch(() => false)) {
+              log('systemd did not start in time; started detached process instead')
+            }
+          } else if (!(await health({ port }))) {
+            await startProxy({ dataDir: dir, port, log })
+          }
+        } else if (await health({ port })) {
           log(`proxy already listening on ${port}`)
         } else {
           await startProxy({ dataDir: dir, port, log })
@@ -232,6 +248,7 @@ async function status(flags, log) {
     dataDir: dir,
     proxyInstalled: exists(paths(dir).binary),
     proxyRunning: up,
+    service: hasService() ? (serviceActive() ? 'active' : 'inactive') : 'none',
     port: flags.port,
     apiKeyFile: paths(dir).apiKeyFile,
     kimiConfigured: (readIfExists(kimiConfigPath()) || '').includes('[providers.antigravity]'),
@@ -247,6 +264,7 @@ async function status(flags, log) {
   console.log(`data dir:       ${info.dataDir}`)
   console.log(`proxy installed:${info.proxyInstalled ? ' yes' : ' no'}`)
   console.log(`proxy running:  ${info.proxyRunning ? `yes (port ${info.port})` : 'no'}`)
+  console.log(`service:        ${info.service}`)
   console.log(`Kimi configured:${info.kimiConfigured ? ' yes' : ' no'}`)
   console.log(`dsh configured: ${info.dshConfigured ? ' yes' : ' no'}`)
   if (info.proxyRunning) {
@@ -260,10 +278,19 @@ async function status(flags, log) {
 }
 
 async function start(flags, log) {
+  if (hasService() && serviceAction('start')) {
+    log('started systemd service cliproxyapi')
+    return
+  }
   await startProxy({ dataDir: dataDir(), port: flags.port, log })
 }
 
 function stop(flags, log) {
+  if (hasService()) {
+    serviceAction('stop')
+    log('stopped systemd service cliproxyapi')
+    return
+  }
   stopProxy({ dataDir: dataDir(), log })
 }
 
@@ -294,6 +321,7 @@ async function showVerifyLink(flags, log) {
 
 function uninstall(flags, log) {
   const dir = dataDir()
+  if (removeService()) log('removed systemd service cliproxyapi')
   stopProxy({ dataDir: dir, log })
   removeKimiBlock(kimiConfigPath())
   removeDshBlocks(dshProfileDir())

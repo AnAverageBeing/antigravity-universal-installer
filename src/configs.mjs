@@ -89,6 +89,14 @@ export function dshBlock({ port, models }) {
   for (const model of models) {
     lines.push(`          - id: ${model.id}`)
   }
+  lines.push(
+    '# Antigravity rejects system prompts that name a competing harness;',
+    '# keep the persona but drop the fixed harness identity line.',
+    '- id: system-prompt',
+    '  config:',
+    '    includeHarnessIdentity: false',
+    '    personaPrefix: "You are a coding agent powered by the {{model}} model."',
+  )
   lines.push(END)
   return lines.join('\n')
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0] - 2027-01-02
+
+### Added
+
+- Linux systemd service (system or user unit) with `Restart=always` and
+  boot enablement; `start`/`stop`/`status` delegate to systemd.
+- `--no-service` opt-out.
+- dsh profiles now set `includeHarnessIdentity: false`, working around the
+  Antigravity 429 caused by the "DeepSeek Harness" system-prompt line.
+
 ## [0.1.2] - 2027-01-02
 
 ### Added

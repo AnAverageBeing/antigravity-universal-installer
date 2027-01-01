@@ -133,6 +133,7 @@ credential store takes precedence over the environment).
 | `login` | Google OAuth, then refresh model lists |
 | `refresh-models` | Re-read `/v1/models` and rewrite provider blocks |
 | `uninstall [--purge]` | Remove managed blocks/plugin and stop the proxy |
+| `verify-link [--open]` | Open Google's account-verification link |
 
 Options: `--port <n>` (default 8317), `--proxy-version <v>` (default 8.2.0),
 `--only <list>`.
@@ -168,10 +169,15 @@ replaces these with whatever your account actually offers. Marketing names such
 as "Orchestrator" are product features, not API model IDs, so they are not
 written unless the account catalog reports them.
 
-## Run the proxy at login
+## Always-on proxy
 
-The installer starts the proxy now; it does not install a boot service. To keep
-it running across logins:
+On Linux with systemd, `install` writes and enables
+`/etc/systemd/system/cliproxyapi.service` (or a user unit when not root) with
+`Restart=always`, so the proxy survives crashes and starts at boot. `start`,
+`stop` and `status` then delegate to systemd. Use `--no-service` to skip this.
+
+The installer also starts the proxy detached when systemd is unavailable. To do
+it manually, or on other platforms:
 
 **Linux (systemd user unit)**
 
@@ -254,6 +260,22 @@ antigravity-installer verify-link --open
 It calls Google directly with the stored token and opens the unredacted
 verification URL. Complete the check, then retry a completion. If the token is
 stale, run `login` again.
+
+## dsh and the harness identity
+
+Antigravity returns `429 RESOURCE_EXHAUSTED` when a system prompt says
+"powered by DeepSeek Harness". The installer therefore adds a managed
+`system-prompt` override to the dsh profiles:
+
+```yaml
+- id: system-prompt
+  config:
+    includeHarnessIdentity: false
+    personaPrefix: "You are a coding agent powered by the {{model}} model."
+```
+
+The persona stays; only the fixed harness-name line is dropped. Without this,
+dsh reaches the proxy but every request is rejected upstream.
 
 ## Troubleshooting
 

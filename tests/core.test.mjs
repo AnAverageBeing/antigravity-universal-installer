@@ -66,6 +66,8 @@ test('kimi and dsh blocks carry provider, port and models', () => {
   assert.match(dsh, /name: '@deepseek-ai\/dsh-llm-pi-ai\/provider'/)
   assert.match(dsh, /baseURL: http:\/\/127\.0\.0\.1:8317\/v1/)
   assert.match(dsh, new RegExp(`- id: ${DEFAULT_MODELS[0].id}`))
+  assert.match(dsh, /includeHarnessIdentity: false/)
+  assert.match(dsh, /personaPrefix:/)
 })
 
 test('configureKimi is idempotent and removable', () => {
